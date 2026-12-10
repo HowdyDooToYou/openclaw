@@ -112,15 +112,15 @@ describe("setup-pnpm-store-cache ensure-node", () => {
     const root = mkdtempSync(join(tmpdir(), "openclaw-ensure-node-"));
     try {
       const activeBin = join(root, "active", "bin");
-      const activeNode = writeFakeNode(activeBin, "24.15.0");
-      const result = runEnsureNode(root, "24.15.0", {
+      const activeNode = writeFakeNode(activeBin, "24.24.0");
+      const result = runEnsureNode(root, "24.24.0", {
         PATH: `${activeBin}:${process.env.PATH ?? ""}`,
         RUNNER_TOOL_CACHE: join(root, "missing-toolcache"),
       });
 
       expect(result.status).toBe(0);
-      expect(result.stdout).toContain(`Using active Node 24.15.0 at ${activeNode}`);
-      expect(result.stdout.trim().endsWith("24.15.0")).toBe(true);
+      expect(result.stdout).toContain(`Using active Node 24.24.0 at ${activeNode}`);
+      expect(result.stdout.trim().endsWith("24.24.0")).toBe(true);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -131,16 +131,16 @@ describe("setup-pnpm-store-cache ensure-node", () => {
     try {
       const activeBin = join(root, "active", "bin");
       writeFakeNode(activeBin, "20.20.0");
-      const toolcacheBin = join(root, "toolcache", "node", "24.15.0", "x64", "bin");
-      const toolcacheNode = writeFakeNode(toolcacheBin, "24.15.0");
-      const result = runEnsureNode(root, "24.15.0", {
+      const toolcacheBin = join(root, "toolcache", "node", "24.24.0", "x64", "bin");
+      const toolcacheNode = writeFakeNode(toolcacheBin, "24.24.0");
+      const result = runEnsureNode(root, "24.24.0", {
         PATH: `${activeBin}:${process.env.PATH ?? ""}`,
         RUNNER_TOOL_CACHE: join(root, "toolcache"),
       });
 
       expect(result.status).toBe(0);
-      expect(result.stdout).toContain(`Using Node 24.15.0 from ${toolcacheNode}`);
-      expect(result.stdout).toContain(`${toolcacheNode}\n24.15.0`);
+      expect(result.stdout).toContain(`Using Node 24.24.0 from ${toolcacheNode}`);
+      expect(result.stdout).toContain(`${toolcacheNode}\n24.24.0`);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -150,9 +150,9 @@ describe("setup-pnpm-store-cache ensure-node", () => {
     const root = mkdtempSync(join(tmpdir(), "openclaw-ensure-node-"));
     try {
       const activeBin = join(root, "active", "bin");
-      writeFakeNode(activeBin, "22.22.3");
-      const toolcacheBin = join(root, "toolcache", "node", "24.15.0", "x64");
-      const toolcacheNode = writeFakeNode(toolcacheBin, "24.15.0");
+      writeFakeNode(activeBin, "22.24.0");
+      const toolcacheBin = join(root, "toolcache", "node", "24.24.0", "x64");
+      const toolcacheNode = writeFakeNode(toolcacheBin, "24.24.0");
       const helperBin = join(root, "helpers");
       mkdirSync(helperBin, { recursive: true });
       const cygpath = join(helperBin, "cygpath");
@@ -164,7 +164,7 @@ if [[ "$1" == "-u" ]]; then
   exit 0
 fi
 if [[ "$1" == "-w" ]]; then
-  echo "C:\\\\hostedtoolcache\\\\windows\\\\node\\\\24.15.0\\\\x64"
+  echo "C:\\\\hostedtoolcache\\\\windows\\\\node\\\\24.24.0\\\\x64"
   exit 0
 fi
 exit 1
@@ -181,7 +181,7 @@ exit 1
             `export PATH=${JSON.stringify(`${helperBin}:${activeBin}:${process.env.PATH ?? ""}`)}`,
             `export GITHUB_PATH=${JSON.stringify(githubPath)}`,
             `source "${ensureNodeScript}"`,
-            `openclaw_prepend_node_bin "C:\\\\hostedtoolcache\\\\windows/node/24.15.0/x64"`,
+            `openclaw_prepend_node_bin "C:\\\\hostedtoolcache\\\\windows/node/24.24.0/x64"`,
             "command -v node",
             "node -p 'process.versions.node'",
             `cat "${githubPath}"`,
@@ -191,8 +191,8 @@ exit 1
       );
 
       expect(result.status).toBe(0);
-      expect(result.stdout).toContain(`${toolcacheNode}\n24.15.0`);
-      expect(result.stdout).toContain("C:\\hostedtoolcache\\windows\\node\\24.15.0\\x64");
+      expect(result.stdout).toContain(`${toolcacheNode}\n24.24.0`);
+      expect(result.stdout).toContain("C:\\hostedtoolcache\\windows\\node\\24.24.0\\x64");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -224,15 +224,15 @@ exit 1
     try {
       const activeBin = join(root, "active", "bin");
       writeFakeNode(activeBin, "20.20.0");
-      const toolcacheBin = join(root, "toolcache", "node", "24.15.0", "x64", "bin");
-      writeFakeNode(toolcacheBin, "24.15.0");
+      const toolcacheBin = join(root, "toolcache", "node", "24.24.0", "x64", "bin");
+      writeFakeNode(toolcacheBin, "24.24.0");
       const result = runEnsureNode(root, "24.x", {
         PATH: `${activeBin}:${process.env.PATH ?? ""}`,
         RUNNER_TOOL_CACHE: join(root, "toolcache"),
       });
 
       expect(result.status).toBe(0);
-      expect(result.stdout.trim().endsWith("24.15.0")).toBe(true);
+      expect(result.stdout.trim().endsWith("24.24.0")).toBe(true);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -243,24 +243,31 @@ exit 1
     try {
       const activeBin = join(root, "active", "bin");
       writeFakeNode(activeBin, "22.18.0");
-      const toolcacheBin = join(root, "toolcache", "node", "22.22.3", "x64", "bin");
-      const toolcacheNode = writeFakeNode(toolcacheBin, "22.22.3");
+      const toolcacheBin = join(root, "toolcache", "node", "22.24.0", "x64", "bin");
+      const toolcacheNode = writeFakeNode(toolcacheBin, "22.24.0");
       const result = runEnsureNode(root, "22.x", {
         PATH: `${activeBin}:${process.env.PATH ?? ""}`,
         RUNNER_TOOL_CACHE: join(root, "toolcache"),
       });
 
       expect(result.status).toBe(0);
-      expect(result.stdout).toContain(`Using Node 22.22.3 from ${toolcacheNode}`);
-      expect(result.stdout.trim().endsWith("22.22.3")).toBe(true);
+      expect(result.stdout).toContain(`Using Node 22.24.0 from ${toolcacheNode}`);
+      expect(result.stdout.trim().endsWith("22.24.0")).toBe(true);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
   });
 
-  it("rejects Node 22 wildcard matches below the supported minimum", () => {
-    expect(runVersionMatch("22.18.0", "22.x").status).toBe(1);
-    expect(runVersionMatch("22.19.0", "22.x").status).toBe(0);
+  it("checks the security floor before matching requested versions", () => {
+    for (const requested of ["", "22.x", "22", "22.23", "22.23.9"]) {
+      expect(runVersionMatch("22.23.9", requested).status).toBe(1);
+    }
+    expect(runVersionMatch("22.24.0", "22.x").status).toBe(0);
+    expect(runVersionMatch("24.23.9", "24.x").status).toBe(1);
+    expect(runVersionMatch("24.24.0", "24.x").status).toBe(0);
+    expect(runVersionMatch("25.0.0", "25.x").status).toBe(1);
+    expect(runVersionMatch("26.14.9", "26.x").status).toBe(1);
+    expect(runVersionMatch("26.15.0", "26.x").status).toBe(0);
   });
 
   it("fails clearly when no matching node is available", () => {

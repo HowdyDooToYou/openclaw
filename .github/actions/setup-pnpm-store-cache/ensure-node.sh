@@ -3,15 +3,17 @@
 openclaw_node_version_matches() {
   local actual="$1"
   local requested="$2"
-  if [[ -z "$requested" ]]; then
-    return 0
-  fi
+  [[ "$actual" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 1
+  case "${actual%%.*}" in
+    22) openclaw_node_version_at_least "$actual" "22.24.0" || return 1 ;;
+    24) openclaw_node_version_at_least "$actual" "24.24.0" || return 1 ;;
+    26) openclaw_node_version_at_least "$actual" "26.15.0" || return 1 ;;
+    *) return 1 ;;
+  esac
   case "$requested" in
+    "") return 0 ;;
     *x)
-      [[ "${actual%%.*}" == "${requested%%.*}" ]] || return 1
-      if [[ "${requested%%.*}" == "22" ]]; then
-        openclaw_node_version_at_least "$actual" "22.19.0"
-      fi
+      [[ "${actual%%.*}" == "${requested%%.*}" ]]
       ;;
     *.*.*)
       [[ "$actual" == "$requested" ]]
@@ -152,6 +154,7 @@ openclaw_download_node() {
   local requested_node="$1"
   local version platform archive_url install_root temp_root
   version="$(openclaw_resolve_node_download_version "$requested_node")"
+  openclaw_node_version_matches "${version#v}" "$requested_node" || return 1
   platform="$(openclaw_node_download_platform)" || return 1
   temp_root="${RUNNER_TEMP:-/tmp}"
   if command -v cygpath >/dev/null 2>&1; then
@@ -196,15 +199,16 @@ openclaw_download_node() {
 openclaw_ensure_node() {
   local requested_node="${1:-}"
   requested_node="${requested_node#v}"
-  if [[ -z "$requested_node" ]]; then
-    return 0
-  fi
-
   local active_node_version node_bin
   active_node_version="$(openclaw_active_node_version)"
   if openclaw_node_version_matches "$active_node_version" "$requested_node"; then
     echo "Using active Node ${active_node_version} at $(command -v node)"
     return 0
+  fi
+
+  if [[ -z "$requested_node" ]]; then
+    echo "::error::Expected a patched Node 22.24+, 24.24+, or 26.15+ on its respective major; active node is '${active_node_version:-missing}'."
+    return 1
   fi
 
   node_bin="$(openclaw_find_toolcache_node "$requested_node" || true)"

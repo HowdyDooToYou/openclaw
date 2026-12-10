@@ -47,24 +47,15 @@ describe("install-cli.sh", () => {
     expect(script).toContain('cleanup_legacy_submodules "$repo_dir"');
   });
 
-  it("accepts only Node versions with the required SQLite statement API", () => {
+  it("accepts patched releases only within their supported major", () => {
     const result = runInstallCliShell(`
-      set -euo pipefail
       source "${SCRIPT_PATH}"
-      set +e
-      for version in 22.18.9 22.19.0 23.7.0 23.10.9 23.11.0 24.0.0; do
-        node_version_is_supported "$version"
-        printf '%s=%s\n' "$version" "$?"
+      for version in 22.23.9 22.24.0 22.25.0 23.11.0 24.23.9 24.24.0 25.9.0 26.14.9 26.15.0 26.15.0-rc.1; do
+        if node_version_is_supported "$version"; then echo "$version"; fi
       done
     `);
-
     expect(result.status).toBe(0);
-    expect(result.stdout).toContain("22.18.9=1");
-    expect(result.stdout).toContain("22.19.0=0");
-    expect(result.stdout).toContain("23.7.0=1");
-    expect(result.stdout).toContain("23.10.9=1");
-    expect(result.stdout).toContain("23.11.0=0");
-    expect(result.stdout).toContain("24.0.0=0");
+    expect(result.stdout.trim().split("\n")).toEqual(["22.24.0", "22.25.0", "24.24.0", "26.15.0"]);
   });
 
   it("rejects an explicitly requested incompatible Node 23 release", () => {
@@ -78,7 +69,7 @@ describe("install-cli.sh", () => {
 
     expect(result.status).toBe(1);
     expect(result.stdout).toContain(
-      "Node 23.7.0 is unsupported; use Node 22.19+, Node 23.11+, or Node 24+.",
+      "Node 23.7.0 is unsupported; use Node 22.24+ on 22.x, 24.24+ on 24.x, or 26.15+ on 26.x.",
     );
     expect(result.stdout).not.toContain("Installing Node 23.7.0");
   });
@@ -274,7 +265,7 @@ describe("install-cli.sh", () => {
       [
         "#!/bin/bash",
         'if [[ "${1:-}" == "-v" ]]; then',
-        "  printf 'v22.22.2\\n'",
+        "  printf 'v22.24.2\\n'",
         "  exit 0",
         "fi",
         'if [[ "${1:-}" == "-e" ]]; then',
@@ -302,7 +293,7 @@ describe("install-cli.sh", () => {
           "is_root() { return 1; }",
           `PREFIX=${JSON.stringify(prefix)}`,
           `APK_NODE_BIN_DIR=${JSON.stringify(bin)}`,
-          "NODE_VERSION=22.22.0",
+          "NODE_VERSION=22.24.0",
           "install_node",
         ].join("\n"),
         {
@@ -314,8 +305,8 @@ describe("install-cli.sh", () => {
       expect(result.status).toBe(0);
       expect(result.stdout).not.toContain("Installing Node via apk");
       expect(() => readFileSync(apkLog, "utf8")).toThrow();
-      const nodeLink = join(prefix, "tools", "node-v22.22.0", "bin", "node");
-      const npmLink = join(prefix, "tools", "node-v22.22.0", "bin", "npm");
+      const nodeLink = join(prefix, "tools", "node-v22.24.0", "bin", "node");
+      const npmLink = join(prefix, "tools", "node-v22.24.0", "bin", "npm");
       expect(lstatSync(nodeLink).isSymbolicLink()).toBe(true);
       expect(readlinkSync(nodeLink)).toBe(fakeNode);
       expect(readlinkSync(npmLink)).toBe(fakeNpm);
@@ -330,7 +321,7 @@ describe("install-cli.sh", () => {
     const bin = join(tmp, "bin");
     const oldBin = join(tmp, "old-bin");
     const prefix = join(tmp, "prefix");
-    const nodePrefixBin = join(prefix, "tools", "node-v22.22.0", "bin");
+    const nodePrefixBin = join(prefix, "tools", "node-v22.24.0", "bin");
     const apkLog = join(tmp, "apk.log");
     const fakeApk = join(bin, "apk");
     const fakeNode = join(bin, "node");
@@ -352,7 +343,7 @@ describe("install-cli.sh", () => {
       [
         "#!/bin/bash",
         'if [[ "${1:-}" == "-v" ]]; then',
-        "  printf 'v22.22.0\\n'",
+        "  printf 'v22.24.0\\n'",
         "  exit 0",
         "fi",
         'if [[ "${1:-}" == "-e" ]]; then',
@@ -367,7 +358,7 @@ describe("install-cli.sh", () => {
       [
         "#!/bin/bash",
         'if [[ "${1:-}" == "-v" ]]; then',
-        "  printf 'v22.22.2\\n'",
+        "  printf 'v22.24.2\\n'",
         "  exit 0",
         "fi",
         'if [[ "${1:-}" == "-e" ]]; then',
@@ -413,7 +404,7 @@ describe("install-cli.sh", () => {
           "is_musl_linux() { return 0; }",
           "is_root() { return 1; }",
           `PREFIX=${JSON.stringify(prefix)}`,
-          "NODE_VERSION=22.22.0",
+          "NODE_VERSION=22.24.0",
           "NODE_VERSION_REQUESTED=1",
           "install_node",
         ].join("\n"),
@@ -426,8 +417,8 @@ describe("install-cli.sh", () => {
       expect(result.status).toBe(0);
       expect(result.stdout).not.toContain("Installing Node via apk");
       expect(() => readFileSync(apkLog, "utf8")).toThrow();
-      const nodeLink = join(prefix, "tools", "node-v22.22.0", "bin", "node");
-      const npmLink = join(prefix, "tools", "node-v22.22.0", "bin", "npm");
+      const nodeLink = join(prefix, "tools", "node-v22.24.0", "bin", "node");
+      const npmLink = join(prefix, "tools", "node-v22.24.0", "bin", "npm");
       expect(lstatSync(nodeLink).isSymbolicLink()).toBe(true);
       expect(readlinkSync(nodeLink)).toBe(fakeNode);
       expect(readlinkSync(npmLink)).toBe(fakeNpm);
@@ -464,7 +455,7 @@ describe("install-cli.sh", () => {
         "#!/bin/bash",
         'if [[ "${1:-}" == "-v" ]]; then',
         '  if [[ -f "$NODE_STATE" ]]; then',
-        "    printf 'v22.22.2\\n'",
+        "    printf 'v22.24.2\\n'",
         "  else",
         "    printf 'v18.20.0\\n'",
         "  fi",
@@ -496,7 +487,7 @@ describe("install-cli.sh", () => {
           "is_root() { return 0; }",
           `PREFIX=${JSON.stringify(prefix)}`,
           `APK_NODE_BIN_DIR=${JSON.stringify(bin)}`,
-          "NODE_VERSION=22.22.0",
+          "NODE_VERSION=22.24.0",
           "NODE_VERSION_REQUESTED=1",
           "install_node",
         ].join("\n"),
@@ -510,8 +501,8 @@ describe("install-cli.sh", () => {
       expect(result.status).toBe(0);
       expect(result.stdout).toContain("Installing Node via apk");
       expect(readFileSync(apkLog, "utf8")).toContain("add --no-cache nodejs npm");
-      const nodeLink = join(prefix, "tools", "node-v22.22.0", "bin", "node");
-      const npmLink = join(prefix, "tools", "node-v22.22.0", "bin", "npm");
+      const nodeLink = join(prefix, "tools", "node-v22.24.0", "bin", "node");
+      const npmLink = join(prefix, "tools", "node-v22.24.0", "bin", "npm");
       expect(lstatSync(nodeLink).isSymbolicLink()).toBe(true);
       expect(readlinkSync(nodeLink)).toBe(fakeNode);
       expect(readlinkSync(npmLink)).toBe(fakeNpm);
@@ -569,7 +560,7 @@ describe("install-cli.sh", () => {
           "is_root() { return 0; }",
           `PREFIX=${JSON.stringify(prefix)}`,
           `APK_NODE_BIN_DIR=${JSON.stringify(bin)}`,
-          "NODE_VERSION=22.22.0",
+          "NODE_VERSION=22.24.0",
           "NODE_VERSION_REQUESTED=1",
           "install_node",
         ].join("\n"),
@@ -582,7 +573,7 @@ describe("install-cli.sh", () => {
       expect(result.status).toBe(1);
       expect(readFileSync(apkLog, "utf8")).toContain("add --no-cache nodejs npm");
       expect(result.stdout).toContain(
-        "Alpine Node package must provide Node >= 22.22.0 with node:sqlite",
+        "Alpine Node package must provide Node >= 22.24.0 with node:sqlite",
       );
       expect(result.stdout).toContain("found v22.18.0");
     } finally {
@@ -593,7 +584,7 @@ describe("install-cli.sh", () => {
   it("replaces cached generic Node runtimes below the runtime floor", () => {
     const tmp = mkdtempSync(join(tmpdir(), "openclaw-install-cli-generic-stale-node-"));
     const prefix = join(tmp, "prefix");
-    const nodePrefixBin = join(prefix, "tools", "node-v22.22.0", "bin");
+    const nodePrefixBin = join(prefix, "tools", "node-v22.24.0", "bin");
     const staleNode = join(nodePrefixBin, "node");
     const staleNpm = join(nodePrefixBin, "npm");
     const newNode = join(tmp, "new-node");
@@ -621,7 +612,7 @@ describe("install-cli.sh", () => {
       [
         "#!/bin/bash",
         'if [[ "${1:-}" == "-v" ]]; then',
-        "  printf 'v22.22.0\\n'",
+        "  printf 'v22.24.0\\n'",
         "  exit 0",
         "fi",
         'if [[ "${1:-}" == "-e" ]]; then',
@@ -650,7 +641,7 @@ describe("install-cli.sh", () => {
           "require_bin() { :; }",
           "download_file() {",
           '  case "$1" in',
-          "    */SHASUMS256.txt) printf 'fixture-sha  node-v22.22.0-linux-x64.tar.gz\\n' > \"$2\" ;;",
+          "    */SHASUMS256.txt) printf 'fixture-sha  node-v22.24.0-linux-x64.tar.gz\\n' > \"$2\" ;;",
           "    *) printf 'node tarball fixture\\n' > \"$2\" ;;",
           "  esac",
           "}",
@@ -665,7 +656,7 @@ describe("install-cli.sh", () => {
           '  cp "$NEW_NPM" "$dest/bin/npm"',
           "}",
           `PREFIX=${JSON.stringify(prefix)}`,
-          "NODE_VERSION=22.22.0",
+          "NODE_VERSION=22.24.0",
           "NODE_VERSION_REQUESTED=1",
           "install_node",
         ].join("\n"),
@@ -676,9 +667,9 @@ describe("install-cli.sh", () => {
       );
 
       expect(result.status).toBe(0);
-      expect(result.stdout).toContain("Installing Node 22.22.0 (user-space)");
+      expect(result.stdout).toContain("Installing Node 22.24.0 (user-space)");
       expect(result.stdout).not.toContain('"status":"skip"');
-      expect(readFileSync(staleNode, "utf8")).toContain("v22.22.0");
+      expect(readFileSync(staleNode, "utf8")).toContain("v22.24.0");
     } finally {
       rmSync(tmp, { force: true, recursive: true });
     }
@@ -722,7 +713,7 @@ describe("install-cli.sh", () => {
           "require_bin() { :; }",
           "download_file() {",
           '  case "$1" in',
-          "    */SHASUMS256.txt) printf 'fixture-sha  node-v22.19.0-linux-x64.tar.gz\\n' > \"$2\" ;;",
+          "    */SHASUMS256.txt) printf 'fixture-sha  node-v22.24.0-linux-x64.tar.gz\\n' > \"$2\" ;;",
           "    *) printf 'node tarball fixture\\n' > \"$2\" ;;",
           "  esac",
           "}",
@@ -737,7 +728,7 @@ describe("install-cli.sh", () => {
           '  cp "$NEW_NPM" "$dest/bin/npm"',
           "}",
           `PREFIX=${JSON.stringify(prefix)}`,
-          "NODE_VERSION=22.19.0",
+          "NODE_VERSION=22.24.0",
           "NODE_VERSION_REQUESTED=1",
           "install_node",
         ].join("\n"),
@@ -749,7 +740,7 @@ describe("install-cli.sh", () => {
 
       expect(result.status).toBe(1);
       expect(result.stdout).toContain(
-        "Installed Node 22.19.0 must provide Node >= 22.19.0 with node:sqlite",
+        "Installed Node 22.24.0 must provide Node >= 22.24.0 with node:sqlite",
       );
       expect(result.stdout).toContain("found v22.18.0");
     } finally {
@@ -999,7 +990,7 @@ describe("install-cli.sh", () => {
     const tmp = mkdtempSync(join(tmpdir(), "openclaw-install-cli-freshness-"));
     const prefix = join(tmp, "prefix");
     const home = join(tmp, "home");
-    const nodeBin = join(prefix, "tools/node-v22.22.0/bin");
+    const nodeBin = join(prefix, "tools/node-v22.24.0/bin");
     const argsLog = join(tmp, "npm-args.log");
     mkdirSync(nodeBin, { recursive: true });
     mkdirSync(home, { recursive: true });
@@ -1035,7 +1026,7 @@ describe("install-cli.sh", () => {
     const prefix = join(tmp, "prefix");
     const home = join(tmp, "home");
     const project = join(tmp, "project");
-    const nodeBin = join(prefix, "tools/node-v22.22.0/bin");
+    const nodeBin = join(prefix, "tools/node-v22.24.0/bin");
     const argsLog = join(tmp, "npm-args.log");
     mkdirSync(nodeBin, { recursive: true });
     mkdirSync(home, { recursive: true });

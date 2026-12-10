@@ -52,14 +52,13 @@ resolve_openclaw_effective_home() {
 OPENCLAW_EFFECTIVE_HOME="$(resolve_openclaw_effective_home)"
 PREFIX="${OPENCLAW_PREFIX:-${HOME}/.openclaw}"
 OPENCLAW_VERSION="${OPENCLAW_VERSION:-latest}"
-NODE_VERSION="${OPENCLAW_NODE_VERSION:-22.22.0}"
+NODE_VERSION="${OPENCLAW_NODE_VERSION:-22.24.0}"
 NODE_VERSION_REQUESTED=0
 if [[ -n "${OPENCLAW_NODE_VERSION:-}" ]]; then
   NODE_VERSION_REQUESTED=1
 fi
-MIN_NODE_VERSION="22.19.0"
-MIN_NODE_23_VERSION="23.11.0"
-SUPPORTED_NODE_VERSION_LABEL="Node 22.19+, Node 23.11+, or Node 24+"
+MIN_NODE_VERSION="22.24.0"
+SUPPORTED_NODE_VERSION_LABEL="Node 22.24+ on 22.x, 24.24+ on 24.x, or 26.15+ on 26.x"
 APK_NODE_BIN_DIR="/usr/bin"
 NPM_LOGLEVEL="${OPENCLAW_NPM_LOGLEVEL:-error}"
 INSTALL_METHOD="${OPENCLAW_INSTALL_METHOD:-npm}"
@@ -80,7 +79,7 @@ Usage: install-cli.sh [options]
   --git, --github                     Shortcut for --install-method git
   --git-dir, --dir <path>             Checkout directory (default: ~/openclaw, or \$OPENCLAW_HOME/openclaw)
   --version <ver>                     OpenClaw version (default: latest)
-  --node-version <ver>                Node version (default: 22.22.0)
+  --node-version <ver>                Node version (default: 22.24.0)
   --onboard                           Run "openclaw onboard" after install
   --no-onboard                        Skip onboarding (default)
   --set-npm-prefix                    Force npm prefix to ~/.npm-global if current prefix is not writable (Linux)
@@ -467,26 +466,12 @@ semver_at_least() {
 
 node_version_is_supported() {
   local version="${1#v}"
-  local major minor patch
-
-  IFS=. read -r major minor patch <<<"$version"
-  minor="${minor:-0}"
-  patch="${patch:-0}"
-  for part in "$major" "$minor" "$patch"; do
-    if [[ ! "$part" =~ ^[0-9]+$ ]]; then
-      return 1
-    fi
-  done
-
-  if ((major == 22)); then
-    semver_at_least "$version" "$MIN_NODE_VERSION"
-    return
-  fi
-  if ((major == 23)); then
-    semver_at_least "$version" "$MIN_NODE_23_VERSION"
-    return
-  fi
-  ((major > 23))
+  case "${version%%.*}" in
+    22) semver_at_least "$version" "$MIN_NODE_VERSION" ;;
+    24) semver_at_least "$version" "24.24.0" ;;
+    26) semver_at_least "$version" "26.15.0" ;;
+    *) return 1 ;;
+  esac
 }
 
 required_node_version() {
@@ -850,7 +835,7 @@ install_node() {
     local required_version
     installed_version="$("$(node_bin)" -v 2>/dev/null || echo unknown)"
     required_version="$(required_node_version)"
-    fail "Installed Node ${NODE_VERSION} must provide Node >= ${required_version} with node:sqlite; found ${installed_version}. Re-run with --node-version 22.22.0 (or newer)"
+    fail "Installed Node ${NODE_VERSION} must provide Node >= ${required_version} with node:sqlite; found ${installed_version}. Re-run with --node-version 22.24.0 (or newer)"
   fi
   emit_json "{\"event\":\"step\",\"name\":\"node\",\"status\":\"ok\",\"version\":\"${NODE_VERSION}\"}"
 }

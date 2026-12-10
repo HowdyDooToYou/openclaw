@@ -426,15 +426,17 @@ describe("test-install-sh-docker", () => {
   });
 
   it("rejects non-root smoke Node runtimes without node:sqlite", () => {
-    const result = runNonrootNodePreflight("22.19.0", { sqlite: false });
+    const result = runNonrootNodePreflight("22.24.0", { sqlite: false });
 
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain("unsupported node 22.19.0: missing node:sqlite");
+    expect(result.stderr).toContain("unsupported node 22.24.0: missing node:sqlite");
   });
 
   it("accepts non-root smoke Node runtimes that match the installer runtime floor", () => {
-    expect(runNonrootNodePreflight("22.19.0").status).toBe(0);
-    expect(runNonrootNodePreflight("24.16.0").status).toBe(0);
+    expect(runNonrootNodePreflight("22.24.0").status).toBe(0);
+    expect(runNonrootNodePreflight("24.16.0").status).toBe(1);
+    expect(runNonrootNodePreflight("24.24.0").status).toBe(0);
+    expect(runNonrootNodePreflight("26.15.0").status).toBe(0);
   });
 
   it("runs the root Dockerfile build with the CI heap limit", () => {

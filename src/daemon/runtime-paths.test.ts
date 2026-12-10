@@ -47,17 +47,17 @@ function mockNodePathPresent(...nodePaths: string[]) {
 
 describe("resolvePreferredNodePath", () => {
   const darwinNode = "/opt/homebrew/bin/node";
-  const fnmNode = "/Users/test/.fnm/node-versions/v24.11.1/installation/bin/node";
+  const fnmNode = "/Users/test/.fnm/node-versions/v24.24.1/installation/bin/node";
   const linuxSystemNode = "/usr/bin/node";
-  const nvmNode = "/home/test/.nvm/versions/node/v24.14.1/bin/node";
+  const nvmNode = "/home/test/.nvm/versions/node/v24.24.2/bin/node";
 
   it("prefers supported system node over version-manager execPath", async () => {
     mockNodePathPresent(darwinNode);
 
     const execFile = vi
       .fn()
-      .mockResolvedValueOnce({ stdout: "24.11.1\n", stderr: "" })
-      .mockResolvedValueOnce({ stdout: "24.11.1\n", stderr: "" });
+      .mockResolvedValueOnce({ stdout: "24.24.1\n", stderr: "" })
+      .mockResolvedValueOnce({ stdout: "24.24.1\n", stderr: "" });
 
     const result = await resolvePreferredNodePath({
       env: {},
@@ -76,8 +76,8 @@ describe("resolvePreferredNodePath", () => {
 
     const execFile = vi
       .fn()
-      .mockResolvedValueOnce({ stdout: "24.14.1\n", stderr: "" })
-      .mockResolvedValueOnce({ stdout: "24.14.1\n", stderr: "" });
+      .mockResolvedValueOnce({ stdout: "24.24.2\n", stderr: "" })
+      .mockResolvedValueOnce({ stdout: "24.24.2\n", stderr: "" });
 
     const result = await resolvePreferredNodePath({
       env: {},
@@ -97,8 +97,8 @@ describe("resolvePreferredNodePath", () => {
 
     const execFile = vi
       .fn()
-      .mockResolvedValueOnce({ stdout: "24.14.1\n", stderr: "" })
-      .mockResolvedValueOnce({ stdout: "24.14.1\n", stderr: "" });
+      .mockResolvedValueOnce({ stdout: "24.24.2\n", stderr: "" })
+      .mockResolvedValueOnce({ stdout: "24.24.2\n", stderr: "" });
 
     const result = await resolvePreferredNodePath({
       env: {},
@@ -118,8 +118,8 @@ describe("resolvePreferredNodePath", () => {
 
     const execFile = vi
       .fn()
-      .mockResolvedValueOnce({ stdout: "24.14.1\n", stderr: "" })
-      .mockResolvedValueOnce({ stdout: "24.14.1\n", stderr: "" });
+      .mockResolvedValueOnce({ stdout: "24.24.2\n", stderr: "" })
+      .mockResolvedValueOnce({ stdout: "24.24.2\n", stderr: "" });
 
     const result = await resolvePreferredNodePath({
       env: {},
@@ -139,8 +139,8 @@ describe("resolvePreferredNodePath", () => {
 
     const execFile = vi
       .fn()
-      .mockResolvedValueOnce({ stdout: "24.11.1\n", stderr: "" })
-      .mockResolvedValueOnce({ stdout: "22.19.0\n", stderr: "" });
+      .mockResolvedValueOnce({ stdout: "24.24.1\n", stderr: "" })
+      .mockResolvedValueOnce({ stdout: "22.24.0\n", stderr: "" });
 
     const result = await resolvePreferredNodePath({
       env: {},
@@ -159,7 +159,7 @@ describe("resolvePreferredNodePath", () => {
 
     const execFile = vi
       .fn()
-      .mockResolvedValueOnce({ stdout: "24.11.1\n", stderr: "" })
+      .mockResolvedValueOnce({ stdout: "24.24.1\n", stderr: "" })
       .mockResolvedValueOnce({ stdout: "18.0.0\n", stderr: "" });
 
     const result = await resolvePreferredNodePath({
@@ -180,7 +180,7 @@ describe("resolvePreferredNodePath", () => {
     const execFile = vi
       .fn()
       .mockResolvedValueOnce({ stdout: "18.0.0\n", stderr: "" }) // execPath too old
-      .mockResolvedValueOnce({ stdout: "22.19.0\n", stderr: "" }); // system node ok
+      .mockResolvedValueOnce({ stdout: "22.24.0\n", stderr: "" }); // system node ok
 
     const result = await resolvePreferredNodePath({
       env: {},
@@ -197,7 +197,7 @@ describe("resolvePreferredNodePath", () => {
   it("ignores execPath when it is not node", async () => {
     mockNodePathPresent(darwinNode);
 
-    const execFile = vi.fn().mockResolvedValue({ stdout: "22.19.0\n", stderr: "" });
+    const execFile = vi.fn().mockResolvedValue({ stdout: "22.24.0\n", stderr: "" });
 
     const result = await resolvePreferredNodePath({
       env: {},
@@ -217,8 +217,8 @@ describe("resolvePreferredNodePath", () => {
   it("uses system node when it meets the minimum version", async () => {
     mockNodePathPresent(darwinNode);
 
-    // Node 22.19.0+ is the minimum required version
-    const execFile = vi.fn().mockResolvedValue({ stdout: "22.19.0\n", stderr: "" });
+    // Node 22.24.0+ is the minimum required version
+    const execFile = vi.fn().mockResolvedValue({ stdout: "22.24.0\n", stderr: "" });
 
     const result = await resolvePreferredNodePath({
       env: {},
@@ -235,7 +235,7 @@ describe("resolvePreferredNodePath", () => {
   it("skips system node when it is too old", async () => {
     mockNodePathPresent(darwinNode);
 
-    // Node 22.18.x is below minimum 22.19.0
+    // Node 22.18.x is below minimum 22.24.0
     const execFile = vi.fn().mockResolvedValue({ stdout: "22.18.0\n", stderr: "" });
 
     const result = await resolvePreferredNodePath({
@@ -292,7 +292,7 @@ describe("resolveStableNodePath", () => {
   it("resolves versioned node@22 formula to opt symlink", async () => {
     mockNodePathPresent("/opt/homebrew/opt/node@22/bin/node");
 
-    const result = await resolveStableNodePath("/opt/homebrew/Cellar/node@22/22.19.0/bin/node");
+    const result = await resolveStableNodePath("/opt/homebrew/Cellar/node@22/22.24.0/bin/node");
     expect(result).toBe("/opt/homebrew/opt/node@22/bin/node");
   });
 
@@ -305,7 +305,7 @@ describe("resolveStableNodePath", () => {
   });
 
   it("returns non-Cellar paths unchanged", async () => {
-    const fnmPath = "/Users/test/.fnm/node-versions/v24.11.1/installation/bin/node";
+    const fnmPath = "/Users/test/.fnm/node-versions/v24.24.1/installation/bin/node";
     const result = await resolveStableNodePath(fnmPath);
     expect(result).toBe(fnmPath);
   });
@@ -318,11 +318,11 @@ describe("resolveStableNodePath", () => {
 
 describe("resolvePreferredNodePath — Homebrew Cellar", () => {
   it("resolves Cellar execPath to stable Homebrew symlink", async () => {
-    const cellarNode = "/opt/homebrew/Cellar/node/25.7.0/bin/node";
+    const cellarNode = "/opt/homebrew/Cellar/node/26.15.0/bin/node";
     const stableNode = "/opt/homebrew/opt/node/bin/node";
     mockNodePathPresent(stableNode);
 
-    const execFile = vi.fn().mockResolvedValue({ stdout: "25.7.0\n", stderr: "" });
+    const execFile = vi.fn().mockResolvedValue({ stdout: "26.15.0\n", stderr: "" });
 
     const result = await resolvePreferredNodePath({
       env: {},
@@ -342,8 +342,8 @@ describe("resolveSystemNodeInfo", () => {
   it("returns supported info when version is new enough", async () => {
     mockNodePathPresent(darwinNode);
 
-    // Node 22.19.0+ is the minimum required version
-    const execFile = vi.fn().mockResolvedValue({ stdout: "22.19.0\n", stderr: "" });
+    // Node 22.24.0+ is the minimum required version
+    const execFile = vi.fn().mockResolvedValue({ stdout: "22.24.0\n", stderr: "" });
 
     const result = await resolveSystemNodeInfo({
       env: {},
@@ -353,7 +353,7 @@ describe("resolveSystemNodeInfo", () => {
 
     expect(result).toEqual({
       path: darwinNode,
-      version: "22.19.0",
+      version: "22.24.0",
       supported: true,
     });
   });
@@ -372,7 +372,7 @@ describe("resolveSystemNodeInfo", () => {
     const execFile = vi
       .fn()
       .mockResolvedValueOnce({ stdout: "18.0.0\n", stderr: "" })
-      .mockResolvedValueOnce({ stdout: "22.19.0\n", stderr: "" });
+      .mockResolvedValueOnce({ stdout: "22.24.0\n", stderr: "" });
 
     const result = await resolveSystemNodeInfo({
       env: {},
@@ -382,7 +382,7 @@ describe("resolveSystemNodeInfo", () => {
 
     expect(result).toEqual({
       path: homebrewOptNode,
-      version: "22.19.0",
+      version: "22.24.0",
       supported: true,
     });
   });
@@ -391,11 +391,11 @@ describe("resolveSystemNodeInfo", () => {
     const homebrewOptNode = "/opt/homebrew/opt/node@22/bin/node";
     mockNodePathPresent(darwinNode, homebrewOptNode);
     mockNodeRealpath({
-      [darwinNode]: "/Users/test/.nvm/versions/node/v24.14.1/bin/node",
+      [darwinNode]: "/Users/test/.nvm/versions/node/v24.24.2/bin/node",
       [homebrewOptNode]: homebrewOptNode,
     });
 
-    const execFile = vi.fn().mockResolvedValue({ stdout: "24.14.1\n", stderr: "" });
+    const execFile = vi.fn().mockResolvedValue({ stdout: "24.24.2\n", stderr: "" });
 
     const result = await resolveSystemNodeInfo({
       env: {},
@@ -405,7 +405,7 @@ describe("resolveSystemNodeInfo", () => {
 
     expect(result).toEqual({
       path: homebrewOptNode,
-      version: "24.14.1",
+      version: "24.24.2",
       supported: true,
     });
     expect(execFile).toHaveBeenCalledTimes(1);
@@ -450,7 +450,7 @@ describe("resolveSystemNodeInfo", () => {
     const customNode = "D:\\Programs\\nodejs\\node.exe";
     mockNodePathPresent(customNode);
 
-    const execFile = vi.fn().mockResolvedValue({ stdout: "24.11.1\n", stderr: "" });
+    const execFile = vi.fn().mockResolvedValue({ stdout: "24.24.1\n", stderr: "" });
     const result = await resolveSystemNodeInfo({
       env: {
         ProgramFiles: "D:\\Programs",
@@ -468,7 +468,7 @@ describe("resolveSystemNodeInfo", () => {
     const x86Node = "E:\\Programs (x86)\\nodejs\\node.exe";
     mockNodePathPresent(preferredNode, x86Node);
 
-    const execFile = vi.fn().mockResolvedValue({ stdout: "24.11.1\n", stderr: "" });
+    const execFile = vi.fn().mockResolvedValue({ stdout: "24.24.1\n", stderr: "" });
     const result = await resolveSystemNodeInfo({
       env: {
         ProgramFiles: "E:\\Programs (x86)",

@@ -38,7 +38,7 @@ describe("runtime-guard", () => {
   it("validates runtime thresholds", () => {
     const nodeOk: RuntimeDetails = {
       kind: "node",
-      version: "22.19.0",
+      version: "22.24.0",
       execPath: "/usr/bin/node",
       pathEnv: "/usr/bin",
     };
@@ -54,13 +54,20 @@ describe("runtime-guard", () => {
     expect(runtimeSatisfies(nodeOld)).toBe(false);
     expect(runtimeSatisfies(nodeTooOld)).toBe(false);
     expect(runtimeSatisfies(unknown)).toBe(false);
-    expect(isSupportedNodeVersion("22.19.0")).toBe(true);
-    expect(isSupportedNodeVersion("22.18.9")).toBe(false);
-    expect(isSupportedNodeVersion("23.7.0")).toBe(false);
-    expect(isSupportedNodeVersion("23.10.9")).toBe(false);
-    expect(isSupportedNodeVersion("23.11.0")).toBe(true);
-    expect(isSupportedNodeVersion("24.0.0")).toBe(true);
-    expect(isSupportedNodeVersion(null)).toBe(false);
+    for (const v of ["22.24.0", "22.25.0", "24.24.0", "26.15.0"]) {
+      expect(isSupportedNodeVersion(v), v).toBe(true);
+    }
+    for (const v of [
+      "22.23.9",
+      "23.11.0",
+      "24.23.9",
+      "25.9.0",
+      "26.14.9",
+      "26.15.0-rc.1",
+      "27.0.0",
+    ]) {
+      expect(isSupportedNodeVersion(v), v).toBe(false);
+    }
   });
 
   it("parses simple minimum node engine ranges", () => {
@@ -76,7 +83,7 @@ describe("runtime-guard", () => {
     expect(nodeVersionSatisfiesEngine("22.19.0", "^22.19.0")).toBeNull();
   });
 
-  it("checks node versions against the supported engine range", () => {
+  it("checks historical and current package engine ranges", () => {
     const engine = ">=22.19.0 <23 || >=23.11.0";
     expect(nodeVersionSatisfiesEngine("22.19.0", engine)).toBe(true);
     expect(nodeVersionSatisfiesEngine("22.18.9", engine)).toBe(false);
@@ -85,6 +92,10 @@ describe("runtime-guard", () => {
     expect(nodeVersionSatisfiesEngine("23.11.0", engine)).toBe(true);
     expect(nodeVersionSatisfiesEngine("24.0.0", engine)).toBe(true);
     expect(nodeVersionSatisfiesEngine(null, engine)).toBe(false);
+    const current = ">=22.24.0 <23 || >=24.24.0 <25 || >=26.15.0 <27";
+    expect(nodeVersionSatisfiesEngine("24.23.9", current)).toBe(false);
+    expect(nodeVersionSatisfiesEngine("26.15.0", current)).toBe(true);
+    expect(nodeVersionSatisfiesEngine("25.2.0", current)).toBe(false);
     expect(nodeVersionSatisfiesEngine("unknown", engine)).toBe(false);
   });
 
@@ -106,7 +117,7 @@ describe("runtime-guard", () => {
     expect(runtime.error).toHaveBeenCalledOnce();
     expect(runtime.error).toHaveBeenCalledWith(
       [
-        "openclaw requires Node >=22.19.0 <23 or >=23.11.0.",
+        "openclaw requires Node >=22.24.0 <23 or >=24.24.0 <25 or >=26.15.0 <27.",
         "Detected: node 20.0.0 (exec: /usr/bin/node).",
         "PATH searched: /usr/bin",
         "Install Node: https://nodejs.org/en/download",
@@ -125,7 +136,7 @@ describe("runtime-guard", () => {
     const details: RuntimeDetails = {
       ...detectRuntime(),
       kind: "node",
-      version: "22.19.0",
+      version: "22.24.0",
       execPath: "/usr/bin/node",
     };
     expect(assertSupportedRuntime(runtime, details)).toBeUndefined();
@@ -151,7 +162,7 @@ describe("runtime-guard", () => {
     expect(runtime.error).toHaveBeenCalledOnce();
     expect(runtime.error).toHaveBeenCalledWith(
       [
-        "openclaw requires Node >=22.19.0 <23 or >=23.11.0.",
+        "openclaw requires Node >=22.24.0 <23 or >=24.24.0 <25 or >=26.15.0 <27.",
         "Detected: unknown runtime (exec: unknown).",
         "PATH searched: (not set)",
         "Install Node: https://nodejs.org/en/download",

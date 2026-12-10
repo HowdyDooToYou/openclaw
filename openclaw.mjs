@@ -8,11 +8,13 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const MIN_NODE_MAJOR = 22;
-const MIN_NODE_MINOR = 19;
-const MIN_NODE_23_MINOR = 11;
 const RECOMMENDED_NODE_MAJOR = 24;
-const SUPPORTED_NODE_RANGE = ">=22.19.0 <23 or >=23.11.0";
+const SUPPORTED_NODE_RANGE = ">=22.24.0 <23 or >=24.24.0 <25 or >=26.15.0 <27";
+const minimumNodeMinor = new Map([
+  [22, 24],
+  [24, 24],
+  [26, 15],
+]);
 const MIN_COMPILE_CACHE_NODE_24_MINOR = 15;
 const COMPILE_CACHE_DISABLED_RESPAWNED_ENV = "OPENCLAW_COMPILE_CACHE_DISABLED_RESPAWNED";
 
@@ -24,14 +26,11 @@ const parseNodeVersion = (rawVersion) => {
   };
 };
 
-const isSupportedNodeVersion = (version) => {
-  if (version.major === MIN_NODE_MAJOR) {
-    return version.minor >= MIN_NODE_MINOR;
-  }
-  if (version.major === 23) {
-    return version.minor >= MIN_NODE_23_MINOR;
-  }
-  return version.major > 23;
+const isSupportedNodeVersion = (rawVersion) => {
+  if (!/^\d+\.\d+\.\d+$/.test(rawVersion)) return false;
+  const { major, minor } = parseNodeVersion(rawVersion);
+  const minimum = minimumNodeMinor.get(major);
+  return minimum !== undefined && minor >= minimum;
 };
 
 const isNodeVersionAffectedByCompileCacheDeadlock = (rawVersion) => {
@@ -44,7 +43,7 @@ const shouldSkipCompileCacheForWindowsNode24 = () =>
   isNodeVersionAffectedByCompileCacheDeadlock(process.versions.node);
 
 const ensureSupportedNodeVersion = () => {
-  if (isSupportedNodeVersion(parseNodeVersion(process.versions.node))) {
+  if (isSupportedNodeVersion(process.versions.node)) {
     return;
   }
 

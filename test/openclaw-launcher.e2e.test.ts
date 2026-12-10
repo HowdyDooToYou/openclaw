@@ -166,7 +166,7 @@ describe("openclaw launcher", () => {
   it("keeps the bootstrap Node range aligned with the package engine", async () => {
     const packageJsonRaw = await fs.readFile(path.resolve(process.cwd(), "package.json"), "utf8");
     const packageJson = JSON.parse(packageJsonRaw) as { engines?: { node?: string } };
-    expect(packageJson.engines?.node).toBe(">=22.19.0 <23 || >=23.11.0");
+    expect(packageJson.engines?.node).toBe(">=22.24.0 <23 || >=24.24.0 <25 || >=26.15.0 <27");
 
     const fixtureRoot = await makeLauncherFixture(fixtureRoots);
     await fs.writeFile(
@@ -176,12 +176,15 @@ describe("openclaw launcher", () => {
     );
 
     const cases = [
-      { version: "22.18.9", supported: false },
-      { version: "22.19.0", supported: true },
-      { version: "23.7.0", supported: false },
-      { version: "23.10.9", supported: false },
-      { version: "23.11.0", supported: true },
-      { version: "24.0.0", supported: true },
+      { version: "22.23.9", supported: false },
+      { version: "22.24.0", supported: true },
+      { version: "23.11.0", supported: false },
+      { version: "24.23.9", supported: false },
+      { version: "24.24.0", supported: true },
+      { version: "25.0.0", supported: false },
+      { version: "26.14.9", supported: false },
+      { version: "26.15.0", supported: true },
+      { version: "26.15.0-rc.1", supported: false },
     ] as const;
 
     for (const testCase of cases) {
@@ -220,7 +223,7 @@ describe("openclaw launcher", () => {
       } else {
         expect(result.status, testCase.version).toBe(1);
         expect(result.stderr, testCase.version).toContain(
-          `openclaw: Node.js >=22.19.0 <23 or >=23.11.0 is required (current: v${testCase.version}).`,
+          `openclaw: Node.js >=22.24.0 <23 or >=24.24.0 <25 or >=26.15.0 <27 is required (current: v${testCase.version}).`,
         );
       }
     }
@@ -999,7 +1002,7 @@ describe("openclaw launcher", () => {
     expect(result.stdout).not.toContain(path.join(runCwd, "openclaw"));
   });
 
-  it("skips compile cache for Windows packaged launchers on early Node 24.x", async () => {
+  it("rejects early Windows Node before initializing compile cache", async () => {
     for (const nodeVersion of ["24.1.0", "24.14.0"]) {
       const fixtureRoot = await makeLauncherFixture(fixtureRoots);
       const tmpRoot = makeTempDir(fixtureRoots, "openclaw-launcher-tmp-");
@@ -1023,12 +1026,13 @@ describe("openclaw launcher", () => {
         },
       );
 
-      expect(result.status).toBe(0);
-      expect(result.stdout).toBe("cache:disabled;respawn:0");
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain(`is required (current: v${nodeVersion})`);
+      expect(result.stdout).toBe("");
     }
   });
 
-  it("respawns Windows early Node 24 packaged launchers without inherited NODE_COMPILE_CACHE", async () => {
+  it("rejects early Windows Node even when a compile cache was inherited", async () => {
     for (const nodeVersion of ["24.1.0", "24.14.0"]) {
       const fixtureRoot = await makeLauncherFixture(fixtureRoots);
       const tmpRoot = makeTempDir(fixtureRoots, "openclaw-launcher-tmp-");
@@ -1053,16 +1057,17 @@ describe("openclaw launcher", () => {
         },
       );
 
-      expect(result.status).toBe(0);
-      expect(result.stdout).toBe("cache:disabled;respawn:1");
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain(`is required (current: v${nodeVersion})`);
+      expect(result.stdout).toBe("");
     }
   });
 
   it("keeps compile cache enabled for unaffected packaged launcher runtimes", async () => {
     const cases: Array<{ nodeVersion: string; platform: NodeJS.Platform }> = [
-      { nodeVersion: "24.15.0", platform: "win32" },
-      { nodeVersion: "24.1.0", platform: "linux" },
-      { nodeVersion: "24.14.0", platform: "darwin" },
+      { nodeVersion: "24.24.0", platform: "win32" },
+      { nodeVersion: "24.24.0", platform: "linux" },
+      { nodeVersion: "26.15.0", platform: "darwin" },
     ];
 
     for (const runtime of cases) {

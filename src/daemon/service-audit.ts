@@ -566,7 +566,7 @@ async function auditGatewayRuntime(
         issues.push({
           code: SERVICE_AUDIT_CODES.gatewayRuntimeNodeSystemMissing,
           message:
-            "System Node 22 LTS (22.19+) or Node 24 not found; install it before migrating away from version managers.",
+            "System Node 22.24+, 24.24+, or 26.15+ on its respective major not found; install it before migrating away from version managers.",
           level: "recommended",
         });
       }

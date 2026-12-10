@@ -141,7 +141,7 @@ and troubleshooting see the main [FAQ](/help/faq).
   </Accordion>
 
   <Accordion title="What runtime do I need?">
-    Node **22.19+** is required (Node 24 recommended). `pnpm` is the repo package manager.
+    Use Node **24.24+ on 24.x** (recommended), **22.24+ on 22.x**, or **26.15+ on 26.x**. `pnpm` is the repo package manager.
     Bun is **not recommended** for the Gateway.
   </Accordion>
 

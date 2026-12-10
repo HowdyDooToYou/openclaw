@@ -152,19 +152,13 @@ if ([string]::IsNullOrWhiteSpace($GitDir)) {
 function Test-NodeVersionSupported {
     param([string]$Version)
 
-    $versionMatch = [regex]::Match($Version, '^v?(?<major>\d+)\.(?<minor>\d+)\.')
+    $versionMatch = [regex]::Match($Version, '^v?(?<major>\d+)\.(?<minor>\d+)\.\d+$')
     if (-not $versionMatch.Success) {
         return $false
     }
     $major = [int]$versionMatch.Groups["major"].Value
     $minor = [int]$versionMatch.Groups["minor"].Value
-    if ($major -eq 22) {
-        return ($minor -ge 19)
-    }
-    if ($major -eq 23) {
-        return ($minor -ge 11)
-    }
-    return ($major -gt 23)
+    return (($major -in 22, 24 -and $minor -ge 24) -or ($major -eq 26 -and $minor -ge 15))
 }
 
 function Check-Node {
@@ -175,7 +169,7 @@ function Check-Node {
                 Write-Host "[OK] Node.js $nodeVersion found" -ForegroundColor Green
                 return $true
             } else {
-                Write-Host "[!] Node.js $nodeVersion found, but Node 22.19+, Node 23.11+, or Node 24+ is required" -ForegroundColor Yellow
+                Write-Host "[!] Node.js $nodeVersion found, but Node 22.24+ on 22.x, 24.24+ on 24.x, or 26.15+ on 26.x is required" -ForegroundColor Yellow
                 return $false
             }
         }
@@ -261,7 +255,7 @@ function Resolve-PortableNodeDownload {
     $architecture = Get-WindowsPortableArchitecture
     $index = Invoke-RestMethod -Uri "https://nodejs.org/dist/index.json"
     $release = $index |
-        Where-Object { $_.version -match '^v24\.' } |
+        Where-Object { $_.version -match '^v24\.' -and (Test-NodeVersionSupported $_.version) } |
         Select-Object -First 1
 
     if (-not $release -or -not $release.version) {

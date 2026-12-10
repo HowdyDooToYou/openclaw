@@ -180,7 +180,7 @@ async function resolveBinaryPath(binary: string): Promise<string> {
       throw new Error("Bun not found in PATH. Install bun: https://bun.sh");
     }
     throw new Error(
-      "Node not found in PATH. Install Node 24 (recommended) or Node 22 LTS (22.19+).",
+      "Node not found in PATH. Install Node 24.24+ on 24.x, 22.24+ on 22.x, or 26.15+ on 26.x.",
     );
   }
 }

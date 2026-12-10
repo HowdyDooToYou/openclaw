@@ -53,18 +53,12 @@ enum RuntimeResolutionError: Error {
 
 enum RuntimeLocator {
     private static let logger = Logger(subsystem: "ai.openclaw", category: "runtime")
-    private static let minNode22 = RuntimeVersion(major: 22, minor: 19, patch: 0)
-    private static let minNode23 = RuntimeVersion(major: 23, minor: 11, patch: 0)
-    private static let supportedNodeRange = ">=22.19.0 <23 or >=23.11.0"
+    private static let minimumNodeMinor = [22: 24, 24: 24, 26: 15]
+    private static let supportedNodeRange = ">=22.24.0 <23 or >=24.24.0 <25 or >=26.15.0 <27"
 
     static func isSupportedNodeVersion(_ version: RuntimeVersion) -> Bool {
-        if version.major == self.minNode22.major {
-            return version >= self.minNode22
-        }
-        if version.major == self.minNode23.major {
-            return version >= self.minNode23
-        }
-        return version.major > self.minNode23.major
+        guard let minimum = self.minimumNodeMinor[version.major] else { return false }
+        return version.minor >= minimum
     }
 
     static func resolve(
@@ -83,7 +77,8 @@ enum RuntimeLocator {
                 path: binary,
                 searchPaths: searchPaths))
         }
-        guard let parsed = RuntimeVersion.from(string: rawVersion) else {
+        guard rawVersion.range(of: #"^v?\d+\.\d+\.\d+$"#, options: .regularExpression) != nil,
+              let parsed = RuntimeVersion.from(string: rawVersion) else {
             return .failure(.versionParse(kind: runtime, raw: rawVersion, path: binary, searchPaths: searchPaths))
         }
         guard self.isSupportedNodeVersion(parsed) else {

@@ -17,10 +17,7 @@ NC='\033[0m' # No Color
 
 DEFAULT_TAGLINE="All your chats, one OpenClaw."
 NODE_DEFAULT_MAJOR=24
-NODE_MIN_MAJOR=22
-NODE_MIN_MINOR=19
-NODE_23_MIN_MINOR=11
-NODE_SUPPORTED_VERSION_LABEL="22.19+, 23.11+, or 24+"
+NODE_SUPPORTED_VERSION_LABEL="22.24+ on 22.x, 24.24+ on 24.x, or 26.15+ on 26.x"
 
 ORIGINAL_PATH="${PATH:-}"
 
@@ -1480,22 +1477,13 @@ parse_node_version_components_for_binary() {
     if ! command -v "$node_bin" &> /dev/null && [[ ! -x "$node_bin" ]]; then
         return 1
     fi
-    local version major minor
+    local version
     version="$("$node_bin" -v 2>/dev/null || true)"
-    major="${version#v}"
-    major="${major%%.*}"
-    minor="${version#v}"
-    minor="${minor#*.}"
-    minor="${minor%%.*}"
-
-    if [[ ! "$major" =~ ^[0-9]+$ ]]; then
-        return 1
+    if [[ "$version" =~ ^v?([0-9]+)\.([0-9]+)\.[0-9]+$ ]]; then
+        echo "${BASH_REMATCH[1]} ${BASH_REMATCH[2]}"
+        return 0
     fi
-    if [[ ! "$minor" =~ ^[0-9]+$ ]]; then
-        return 1
-    fi
-    echo "${major} ${minor}"
-    return 0
+    return 1
 }
 
 parse_node_version_components() {
@@ -1519,16 +1507,11 @@ node_major_version() {
 node_version_components_are_supported() {
     local major="$1"
     local minor="$2"
-    if [[ "$major" -eq "$NODE_MIN_MAJOR" && "$minor" -ge "$NODE_MIN_MINOR" ]]; then
-        return 0
-    fi
-    if [[ "$major" -eq 23 && "$minor" -ge "$NODE_23_MIN_MINOR" ]]; then
-        return 0
-    fi
-    if [[ "$major" -gt 23 ]]; then
-        return 0
-    fi
-    return 1
+    case "$major" in
+        22|24) [[ "$minor" -ge 24 ]] ;;
+        26) [[ "$minor" -ge 15 ]] ;;
+        *) return 1 ;;
+    esac
 }
 
 node_is_supported() {

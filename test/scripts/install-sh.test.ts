@@ -266,7 +266,7 @@ NODE
       apk() {
         printf 'apk:%s\\n' "$*"
         if [[ "$*" == *"nodejs-current"* ]]; then
-          NODE_FAKE_VERSION=v22.22.2
+          NODE_FAKE_VERSION=v22.24.2
         fi
       }
       node() {
@@ -327,7 +327,7 @@ NODE
       "step:Installing nodejs-current|apk add --no-cache nodejs-current npm",
     );
     expect(result.stdout).toContain(
-      "error:Alpine apk repositories did not provide Node.js 22.19+, 23.11+, or 24+",
+      "error:Alpine apk repositories did not provide Node.js 22.24+ on 22.x, 24.24+ on 24.x, or 26.15+ on 26.x",
     );
     expect(result.stdout).toContain("Use Alpine 3.21+ or install Node.js 24 manually");
   });
@@ -355,7 +355,7 @@ NODE
       }
       node() {
         if [[ "\${1:-}" == "-v" ]]; then
-          printf 'v24.0.0\\n'
+          printf 'v24.24.0\\n'
         fi
       }
       activate_supported_node_on_path() { :; }
@@ -367,7 +367,7 @@ NODE
     expect(result.status).toBe(1);
     expect(result.stdout).toContain("step:Configuring NodeSource repository|bash");
     expect(result.stdout).not.toContain("step:Installing Node.js|apt_get_install nodejs");
-    expect(result.stdout).not.toContain("success:Node.js v24.0.0 installed");
+    expect(result.stdout).not.toContain("success:Node.js v24.24.0 installed");
     expect(result.stdout).not.toContain("install_node returned success");
   });
 
@@ -394,7 +394,7 @@ NODE
       }
       node() {
         if [[ "\${1:-}" == "-v" ]]; then
-          printf 'v24.0.0\\n'
+          printf 'v24.24.0\\n'
         fi
       }
       activate_supported_node_on_path() { :; }
@@ -406,7 +406,7 @@ NODE
     expect(result.status).toBe(1);
     expect(result.stdout).toContain("step:Configuring NodeSource repository|bash");
     expect(result.stdout).toContain("step:Installing Node.js|apt_get_install nodejs");
-    expect(result.stdout).not.toContain("success:Node.js v24.0.0 installed");
+    expect(result.stdout).not.toContain("success:Node.js v24.24.0 installed");
     expect(result.stdout).not.toContain("install_node returned success");
   });
 
@@ -1228,7 +1228,7 @@ NODE
     const tmp = mkdtempSync(join(tmpdir(), "openclaw-install-nvm-"));
     const home = join(tmp, "home");
     const systemBin = join(tmp, "system-bin");
-    const nvmBin = join(home, ".nvm/versions/node/v22.22.1/bin");
+    const nvmBin = join(home, ".nvm/versions/node/v22.24.1/bin");
     mkdirSync(systemBin, { recursive: true });
     mkdirSync(nvmBin, { recursive: true });
     mkdirSync(join(home, ".nvm"), { recursive: true });
@@ -1236,7 +1236,7 @@ NODE
     const systemNode = join(systemBin, "node");
     const nvmNode = join(nvmBin, "node");
     writeFileSync(systemNode, "#!/bin/sh\necho v8.11.3\n");
-    writeFileSync(nvmNode, "#!/bin/sh\necho v22.22.1\n");
+    writeFileSync(nvmNode, "#!/bin/sh\necho v22.24.1\n");
     chmodSync(systemNode, 0o755);
     chmodSync(nvmNode, 0o755);
     writeFileSync(
@@ -1246,7 +1246,7 @@ NODE
         "export NVM_DIR",
         "nvm() {",
         '  if [ "$1" = "use" ]; then',
-        '    export PATH="$NVM_DIR/versions/node/v22.22.1/bin:$PATH"',
+        '    export PATH="$NVM_DIR/versions/node/v22.24.1/bin:$PATH"',
         "    return 0",
         "  fi",
         "  return 0",
@@ -1283,7 +1283,7 @@ NODE
     const output = result?.stdout ?? "";
     expect(output).toContain("status=0");
     expect(output).toContain(`path=${nvmNode}`);
-    expect(output).toContain("version=v22.22.1");
+    expect(output).toContain("version=v22.24.1");
   });
 
   it("installs Homebrew lazily before macOS Git installs", () => {
@@ -1312,7 +1312,7 @@ NODE
     const staleNode = join(staleBin, "node");
     const supportedNode = join(supportedBin, "node");
     writeFileSync(staleNode, "#!/bin/sh\necho v20.20.0\n");
-    writeFileSync(supportedNode, "#!/bin/sh\necho v22.22.0\n");
+    writeFileSync(supportedNode, "#!/bin/sh\necho v22.24.0\n");
     chmodSync(staleNode, 0o755);
     chmodSync(supportedNode, 0o755);
 
@@ -1352,14 +1352,14 @@ NODE
     expect(output).toContain("promote=0");
     expect(output).toContain("active=0");
     expect(output).toContain(`path=${supportedNode}`);
-    expect(output).toContain("version=v22.22.0");
+    expect(output).toContain("version=v22.24.0");
   });
 
   it("uses the package engine range when accepting existing Node runtimes", () => {
     const pkg = JSON.parse(readFileSync("package.json", "utf8")) as {
       engines?: { node?: string };
     };
-    expect(pkg.engines?.node).toBe(">=22.19.0 <23 || >=23.11.0");
+    expect(pkg.engines?.node).toBe(">=22.24.0 <23 || >=24.24.0 <25 || >=26.15.0 <27");
 
     const tmp = mkdtempSync(join(tmpdir(), "openclaw-install-node-floor-"));
     const bin = join(tmp, "bin");
@@ -1384,7 +1384,7 @@ NODE
           "unset -f node 2>/dev/null || true",
           "unalias node 2>/dev/null || true",
           'node() { printf "%s\\n" "${FAKE_NODE_VERSION:-v0.0.0}"; }',
-          "for version in 22.18.9 22.19.0 23.7.0 23.10.9 23.11.0 24.0.0; do",
+          "for version in 22.23.9 22.24.0 23.7.0 23.10.9 23.11.0 24.23.9 24.24.0 25.0.0 26.14.9 26.15.0; do",
           '  FAKE_NODE_VERSION="v${version}"',
           "  export FAKE_NODE_VERSION",
           "  node_is_supported",
@@ -1402,12 +1402,14 @@ NODE
     }
 
     expect(result?.status).toBe(0);
-    expect(result?.stdout).toContain("22.18.9=1");
-    expect(result?.stdout).toContain("22.19.0=0");
+    expect(result?.stdout).toContain("22.23.9=1");
+    expect(result?.stdout).toContain("22.24.0=0");
     expect(result?.stdout).toContain("23.7.0=1");
     expect(result?.stdout).toContain("23.10.9=1");
-    expect(result?.stdout).toContain("23.11.0=0");
-    expect(result?.stdout).toContain("24.0.0=0");
+    expect(result?.stdout).toContain("23.11.0=1");
+    for (const verdict of ["24.23.9=1", "24.24.0=0", "25.0.0=1", "26.14.9=1", "26.15.0=0"]) {
+      expect(result?.stdout).toContain(verdict);
+    }
   });
 
   it("persists a supported Linux Node path before noninteractive shell guards", () => {
@@ -1446,7 +1448,7 @@ NODE
       [
         "#!/usr/bin/env bash",
         'if [[ "${1:-}" == "-p" ]]; then echo "24 13"; exit 0; fi',
-        'if [[ "${1:-}" == "-v" ]]; then echo "v24.13.0"; exit 0; fi',
+        'if [[ "${1:-}" == "-v" ]]; then echo "v24.24.1"; exit 0; fi',
         "",
       ].join("\n"),
     );

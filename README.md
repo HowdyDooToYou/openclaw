@@ -97,7 +97,7 @@ Model note: while many providers and models are supported, prefer a current flag
 
 ## Install (recommended)
 
-Runtime: **Node 24 (recommended) or Node 22.19+**.
+Runtime: **Node 24.24+ on 24.x (recommended), 22.24+ on 22.x, or 26.15+ on 26.x**.
 
 ```bash
 npm install -g openclaw@latest
@@ -110,7 +110,7 @@ OpenClaw Onboard installs the Gateway daemon (launchd/systemd user service) so i
 
 ## Quick start (TL;DR)
 
-Runtime: **Node 24 (recommended) or Node 22.19+**.
+Runtime: **Node 24.24+ on 24.x (recommended), 22.24+ on 22.x, or 26.15+ on 26.x**.
 
 Full beginner guide (auth, pairing, channels): [Getting started](https://docs.openclaw.ai/start/getting-started)
 

@@ -111,11 +111,15 @@ describe("install.ps1 failure handling", () => {
           "",
           "$cases = @{",
           "  '22.18.9' = $false",
-          "  '22.19.0' = $true",
+          "  '22.24.0' = $true",
           "  '23.7.0' = $false",
           "  '23.10.9' = $false",
-          "  '23.11.0' = $true",
-          "  '24.0.0' = $true",
+          "  '23.11.0' = $false",
+          "  '24.23.9' = $false",
+          "  '24.24.0' = $true",
+          "  '25.0.0' = $false",
+          "  '26.14.9' = $false",
+          "  '26.15.0' = $true",
           "}",
           "foreach ($entry in $cases.GetEnumerator()) {",
           "  $actual = Test-NodeVersionSupported -Version $entry.Key",
@@ -165,7 +169,7 @@ describe("install.ps1 failure handling", () => {
           "  param([string]$Uri, [object]$Headers)",
           "  if ($Uri -eq 'https://nodejs.org/dist/index.json') {",
           "    return @(",
-          "      [pscustomobject]@{ version = 'v24.17.0'; files = @('win-arm64-zip', 'win-x64-zip') }",
+          "      [pscustomobject]@{ version = 'v24.24.0'; files = @('win-arm64-zip', 'win-x64-zip') }",
           "    )",
           "  }",
           "  [pscustomobject]@{",
@@ -177,7 +181,7 @@ describe("install.ps1 failure handling", () => {
           "  }",
           "}",
           "$nodeDownload = Resolve-PortableNodeDownload",
-          "if ($nodeDownload.Name -ne 'node-v24.17.0-win-arm64.zip') { throw \"NodeName=$($nodeDownload.Name)\" }",
+          "if ($nodeDownload.Name -ne 'node-v24.24.0-win-arm64.zip') { throw \"NodeName=$($nodeDownload.Name)\" }",
           "$gitDownload = Resolve-PortableGitDownload",
           "if ($gitDownload.Name -ne 'MinGit-2.54.0-arm64.zip') { throw \"GitName=$($gitDownload.Name)\" }",
           "",
@@ -348,11 +352,8 @@ describe("install.ps1 failure handling", () => {
   it("checks the full supported Node version range", () => {
     const versionBody = extractFunctionBody(source, "Test-NodeVersionSupported");
     const checkNodeBody = extractFunctionBody(source, "Check-Node");
-    expect(versionBody).toContain("$major -eq 22");
-    expect(versionBody).toContain("$minor -ge 19");
-    expect(versionBody).toContain("$major -eq 23");
-    expect(versionBody).toContain("$minor -ge 11");
-    expect(versionBody).toContain("$major -gt 23");
+    expect(versionBody).toContain("$major -in 22, 24 -and $minor -ge 24");
+    expect(versionBody).toContain("$major -eq 26 -and $minor -ge 15");
     expect(checkNodeBody).toContain("Test-NodeVersionSupported -Version $nodeVersion");
   });
 

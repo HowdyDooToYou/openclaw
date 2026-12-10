@@ -19,8 +19,8 @@ echo "==> Pre-flight: ensure supported Node is already present"
 node -e '
   const version = process.versions.node.split(".").map(Number);
   const ok =
-    version.length >= 2 &&
-    (version[0] > 22 || (version[0] === 22 && version[1] >= 19));
+    /^\d+\.\d+\.\d+$/.test(process.versions.node) &&
+    (([22, 24].includes(version[0]) && version[1] >= 24) || (version[0] === 26 && version[1] >= 15));
   if (!ok) {
     process.stderr.write(`unsupported node ${process.versions.node}\n`);
     process.exit(1);

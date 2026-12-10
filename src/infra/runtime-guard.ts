@@ -10,11 +10,9 @@ type Semver = {
   patch: number;
 };
 
-const MIN_NODE_22: Semver = { major: 22, minor: 19, patch: 0 };
-const MIN_NODE_23: Semver = { major: 23, minor: 11, patch: 0 };
+const SUPPORTED_NODE_RANGE = ">=22.24.0 <23 || >=24.24.0 <25 || >=26.15.0 <27";
 const MINIMUM_ENGINE_RE = /^\s*>=\s*v?(\d+\.\d+\.\d+)\s*$/i;
-const DISJUNCTIVE_ENGINE_RE =
-  /^\s*>=\s*v?(\d+\.\d+\.\d+)\s+<\s*v?(\d+)(?:\.(\d+)\.(\d+))?\s*\|\|\s*>=\s*v?(\d+\.\d+\.\d+)\s*$/i;
+const ENGINE_CLAUSE_RE = /^\s*>=\s*v?(\d+\.\d+\.\d+)(?:\s+<\s*v?(\d+)(?:\.(\d+)\.(\d+))?)?\s*$/i;
 
 /** Runtime facts included in startup/runtime-version diagnostics. */
 export type RuntimeDetails = {
@@ -80,17 +78,7 @@ export function runtimeSatisfies(details: RuntimeDetails): boolean {
 
 /** Checks a Node version label against OpenClaw's supported Node version range. */
 export function isSupportedNodeVersion(version: string | null): boolean {
-  const parsed = parseSemver(version);
-  if (!parsed) {
-    return false;
-  }
-  if (parsed.major === MIN_NODE_22.major) {
-    return isAtLeast(parsed, MIN_NODE_22);
-  }
-  if (parsed.major === MIN_NODE_23.major) {
-    return isAtLeast(parsed, MIN_NODE_23);
-  }
-  return parsed.major > MIN_NODE_23.major;
+  return nodeVersionSatisfiesEngine(version, SUPPORTED_NODE_RANGE) === true;
 }
 
 /** Parses simple package `engines.node` ranges of the form `>=x.y.z`. */
@@ -110,35 +98,22 @@ export function nodeVersionSatisfiesEngine(
   version: string | null,
   engine: string | null,
 ): boolean | null {
-  const minimum = parseMinimumNodeEngine(engine);
-  if (minimum) {
-    return isAtLeast(parseSemver(version), minimum);
-  }
-
-  const rangeMatch = engine?.match(DISJUNCTIVE_ENGINE_RE);
-  if (!rangeMatch) {
-    return null;
-  }
+  const clauses = engine?.split("||").map((clause) => clause.match(ENGINE_CLAUSE_RE));
+  if (!clauses || !clauses.every((clause) => clause !== null)) return null;
+  if (!version || !/^v?\d+\.\d+\.\d+$/.test(version)) return false;
   const parsed = parseSemver(version);
-  if (!parsed) {
-    return false;
-  }
-  const [, firstMinimumRaw, upperMajorRaw, upperMinorRaw, upperPatchRaw, secondMinimumRaw] =
-    rangeMatch;
-  const firstMinimum = parseSemver(firstMinimumRaw ?? null);
-  const secondMinimum = parseSemver(secondMinimumRaw ?? null);
-  const upperBound: Semver = {
-    major: Number.parseInt(upperMajorRaw ?? "", 10),
-    minor: Number.parseInt(upperMinorRaw ?? "0", 10),
-    patch: Number.parseInt(upperPatchRaw ?? "0", 10),
-  };
-  if (!firstMinimum || !secondMinimum || !Number.isFinite(upperBound.major)) {
-    return null;
-  }
-  return (
-    (isAtLeast(parsed, firstMinimum) && !isAtLeast(parsed, upperBound)) ||
-    isAtLeast(parsed, secondMinimum)
-  );
+  return clauses.some(([, floor, major, minor, patch]) => {
+    const minimum = parseSemver(floor ?? null);
+    if (!minimum || !isAtLeast(parsed, minimum)) return false;
+    return (
+      !major ||
+      !isAtLeast(parsed, {
+        major: Number(major),
+        minor: Number(minor ?? 0),
+        patch: Number(patch ?? 0),
+      })
+    );
+  });
 }
 
 /** Exits through the provided runtime when the current Node runtime is unsupported. */
@@ -157,7 +132,7 @@ export function assertSupportedRuntime(
 
   runtime.error(
     [
-      "openclaw requires Node >=22.19.0 <23 or >=23.11.0.",
+      `openclaw requires Node ${SUPPORTED_NODE_RANGE.replaceAll(" || ", " or ")}.`,
       `Detected: ${runtimeLabel} (exec: ${execLabel}).`,
       `PATH searched: ${details.pathEnv}`,
       "Install Node: https://nodejs.org/en/download",
